@@ -22,14 +22,12 @@ Rank 7 of 20 in the genecalling Software Ranking, feed of 2026-11-11.
 
 *Figure 1. How CodonForge works. Steps of the default run in the benchmark, summarised by an LLM from the benchmarked source, each anchored to code lines. Tags name the ontology slot. ◆ step uses a method outside the reference library (figure 2).*
 
-The caller enumerates every open reading frame on both strands (minimum 90 nt) with ATG, GTG and TTG start candidates, plus genes cut by a contig end.
-It trains a three-periodic interpolated Markov chain for coding sequence against a background chain trained on the whole input; the order is 2 below 75 kb of sequence, 3 below 1.5 Mb and 4 above.
-The first model comes from long ORFs of at least 300 nt; three rounds of predict and retrain follow.
-A start model scores the start codon, base composition around the start, a ribosome-binding-site 4-mer table and a 6-nt upstream motif learned by EM.
-A dynamic program over all candidates, run as a sweep with two Fenwick trees, maximises coding log-likelihood ratio plus start score minus a per-gene cost, with limits on same-strand, convergent and divergent overlaps.
-Inputs under 250 kb get a rescue pass that favours long open frames in uncovered stretches.
-Genetic codes with TGA or TAG read as sense are trained in parallel and kept only if genes read on past that stop and the model scores higher.
-Inputs with at least 30 contigs and N50 under 50 kb are treated as metagenomes: contigs are pooled in overlapping GC windows, each window trains its own model, and each contig keeps the best-scoring prediction. run.sh retries with safe settings and then a plain ORF reporter if the main run fails.
+- Enumerates ORFs of at least 90 nt on both strands with ATG, GTG and TTG starts, including contig-end truncations
+- Fits a three-periodic interpolated Markov chain of order 2 below 75 kb of input, 3 below 1.5 Mb and 4 above
+- Refines models through three predict-and-retrain rounds seeded by ORFs of at least 300 nt
+- Scores starts with codon, base-composition, ribosome-binding-site 4-mer and EM-learned 6-nt motif models
+- Selects genes with a dynamic program using two Fenwick trees and strand-specific overlap limits
+- Falls back to safe settings, then a plain ORF reporter if the main run fails
 
 ## Design compared with established tools
 

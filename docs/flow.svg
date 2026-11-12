@@ -61,7 +61,7 @@
 <rect x="16" y="722" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
 <text x="28" y="741.96" font-size="11" fill="#56657a" font-weight="600">Model training · Gene selection</text>
 <text x="28" y="764.04" font-size="14" fill="#202c3a" font-weight="600">Refine starts and refit counts</text>
-<text x="28" y="784.32" font-size="12" fill="#56657a">Refine starts within neighbour limits (+1 for 1/4-nt same-strand</text>
+<text x="28" y="784.32" font-size="12" fill="#56657a">Refine starts within neighbour limits (+1 for 1 or 4 nt same-strand</text>
 <text x="28" y="799.32" font-size="12" fill="#56657a">overlaps); refit coding counts at LLR ≥0.</text>
 </g>
 <g data-stage="start_signals">
@@ -76,22 +76,22 @@
 <rect x="28" y="960" width="8" height="8" transform="rotate(45 32 964)" fill="#D55E00"/>
 <text x="40" y="967.96" font-size="11" fill="#56657a" font-weight="600">Translation initiation · If ≥40 per set</text>
 <text x="28" y="990.04" font-size="14" fill="#202c3a" font-weight="600">Learn an upstream motif</text>
-<text x="28" y="1010.32" font-size="12" fill="#56657a">Fit a 6-base motif by 25 EM steps; ≥40 chosen and ≥40 other starts;</text>
-<text x="28" y="1025.32" font-size="12" fill="#56657a">spacers 3–14 nt; gate ≥2 G, ≥5 A/G.</text>
+<text x="28" y="1010.32" font-size="12" fill="#56657a">Fit a 6-base motif by 25 EM steps; ≥40 chosen, ≥40 other starts;</text>
+<text x="28" y="1025.32" font-size="12" fill="#56657a">spacers 3–14 nt; consensus ≥2 G, ≥5 A/G.</text>
 </g>
 <g data-stage="codes">
 <rect x="16" y="1069" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
 <text x="28" y="1088.96" font-size="11" fill="#56657a" font-weight="600">Model training · Genetic code and errors</text>
 <text x="28" y="1111.04" font-size="14" fill="#202c3a" font-weight="600">Select stop-codon masks</text>
 <text x="28" y="1131.32" font-size="12" fill="#56657a">Predict again; compare standard, TGA-sense and TAG-sense fits by</text>
-<text x="28" y="1146.32" font-size="12" fill="#56657a">chain scores and 120-nt continuation.</text>
+<text x="28" y="1146.32" font-size="12" fill="#56657a">chain scores and 120-nt coding continuation.</text>
 </g>
 <g data-stage="assign">
 <rect x="16" y="1182" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
 <text x="28" y="1201.96" font-size="11" fill="#56657a" font-weight="600">Model training · If GC windows qualify</text>
 <text x="28" y="1224.04" font-size="14" fill="#202c3a" font-weight="600">Choose a model per contig</text>
-<text x="28" y="1244.32" font-size="12" fill="#56657a">Try GC distances ≤nearest +0.0301; take the best chain score, minus</text>
-<text x="28" y="1259.32" font-size="12" fill="#56657a">1.5 for a losing window model.</text>
+<text x="28" y="1244.32" font-size="12" fill="#56657a">Try GC distances ≤minimum +0.0301; take the best chain score,</text>
+<text x="28" y="1259.32" font-size="12" fill="#56657a">minus 1.5 for models losing the stop-mask test.</text>
 </g>
 <g data-stage="output">
 <rect x="16" y="1295" width="448" height="68" fill="#ffffff" stroke="#c3ccd2" rx="6"/>

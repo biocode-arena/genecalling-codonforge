@@ -410,7 +410,7 @@
     {
       "id": "starts",
       "title": "Refine starts and refit counts",
-      "detail": "Refine starts within neighbour limits (+1 for 1/4-nt same-strand overlaps); refit coding counts at LLR ≥0.",
+      "detail": "Refine starts within neighbour limits (+1 for 1 or 4 nt same-strand overlaps); refit coding counts at LLR ≥0.",
       "methods": [
         "gene_selection/neighbour_terms/adjacent_gene_spacing_terms",
         "model_training/self_training_on_input/iterative_reestimation"
@@ -567,7 +567,7 @@
     {
       "id": "motif",
       "title": "Learn an upstream motif",
-      "detail": "Fit a 6-base motif by 25 EM steps; ≥40 chosen and ≥40 other starts; spacers 3–14 nt; gate ≥2 G, ≥5 A/G.",
+      "detail": "Fit a 6-base motif by 25 EM steps; ≥40 chosen, ≥40 other starts; spacers 3–14 nt; consensus ≥2 G, ≥5 A/G.",
       "methods": [
         "translation_initiation/upstream_motif_models/learned_motif_matrix_with_spacer"
       ],
@@ -636,7 +636,7 @@
     {
       "id": "codes",
       "title": "Select stop-codon masks",
-      "detail": "Predict again; compare standard, TGA-sense and TAG-sense fits by chain scores and 120-nt continuation.",
+      "detail": "Predict again; compare standard, TGA-sense and TAG-sense fits by chain scores and 120-nt coding continuation.",
       "methods": [
         "model_training/model_choice/best_score_selection",
         "genetic_code_and_errors/translation_table_choice/score_selected_table"
@@ -698,7 +698,7 @@
     {
       "id": "assign",
       "title": "Choose a model per contig",
-      "detail": "Try GC distances ≤nearest +0.0301; take the best chain score, minus 1.5 for a losing window model.",
+      "detail": "Try GC distances ≤minimum +0.0301; take the best chain score, minus 1.5 for models losing the stop-mask test.",
       "methods": [
         "model_training/model_choice/gc_content_selection"
       ],
