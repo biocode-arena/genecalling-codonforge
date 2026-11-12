@@ -1,0 +1,940 @@
+{
+  "schema_version": "toolrepo-flow/1",
+  "tool": "CodonForge",
+  "category": "genecalling",
+  "source": {
+    "files": [
+      "build.sh",
+      "fallback.py",
+      "run.sh",
+      "src/genecaller.cpp"
+    ]
+  },
+  "author": {
+    "model": "gpt-6-astra",
+    "date": "2026-11-12"
+  },
+  "inputs": [
+    {
+      "id": "genome",
+      "label": "Genomic DNA",
+      "format": "FASTA",
+      "read": true
+    }
+  ],
+  "outputs": [
+    {
+      "id": "genes",
+      "label": "Predicted CDS",
+      "format": "GFF3"
+    }
+  ],
+  "stages": [
+    {
+      "id": "prepare",
+      "title": "Prepare training sequences",
+      "detail": "Encode both strands; detect mixed input; use pooled data or GC windows of ±0.045 with ≥150 kb.",
+      "methods": [],
+      "condition": null,
+      "drops": "earlier duplicate contig names",
+      "reads": [
+        "genome"
+      ],
+      "evidence": [
+        {
+          "file": "run.sh",
+          "lines": [
+            13,
+            14
+          ],
+          "snippet": "\"$BIN\" \"$IN\" \"$OUT\" \"$THREADS\" && has_cds \"$OUT\" && exit 0"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            123,
+            154
+          ],
+          "snippet": "FILE* fp = fopen(path, \"rb\");"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            158,
+            174
+          ],
+          "snippet": "if (i + 1 == last.size() || last[i + 1].first != last[i].first) keep[last[i].second] = 1;"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            176,
+            187
+          ],
+          "snippet": "c.s[1][k] = b < 4 ? 3 - b : 4;"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1654,
+            1678
+          ],
+          "snippet": "bool meta = P.meta >= 0 ? P.meta == 1 : is_mixed_input(cs, total);"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1407,
+            1430
+          ],
+          "snippet": "if (cs.size() < 30 || total < 300000) return false;"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1437,
+            1455
+          ],
+          "snippet": "if (fabs(cs[i]->gc - center) <= half) { binidx[b].push_back((int)i); tot += cs[i]->L; }"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            90,
+            97
+          ],
+          "snippet": "long meta_min_bin = 150000;"
+        }
+      ]
+    },
+    {
+      "id": "seed",
+      "title": "Seed coding models",
+      "detail": "Seed each stop mask with ORFs ≥300 nt; fit 3-phase interpolated Markov scores with pseudocount 16.",
+      "methods": [
+        "coding_model/markov_chain_models/interpolated_markov_model"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1332,
+            1353
+          ],
+          "snippet": "else masks = {7, 3, 5};"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1341,
+            1349
+          ],
+          "snippet": "int nv = (P.frame_filter == 1 && ggc > 0.55) ? 2 : 1;"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            844,
+            878
+          ],
+          "snippet": "if (a < 0 || b - a + 1 < 300) return;"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            903,
+            927
+          ],
+          "snippet": "if (ov > 60) continue;"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1267,
+            1272
+          ],
+          "snippet": "initial_genes(cs, code, genes, frame_filter);"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            811,
+            834
+          ],
+          "snippet": "for (int i = 0; i < c->L; i++) M.bg.add(s, i, 0);"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            931,
+            941
+          ],
+          "snippet": "M.cod.init(M.K, 3);"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            274,
+            289
+          ],
+          "snippet": "double p = (c[OFF[k] + ctx * 4 + x] + alpha * prev) / (n + alpha);"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            47,
+            47
+          ],
+          "snippet": "double alpha = 16.0;  "
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            422,
+            438
+          ],
+          "snippet": "D[(size_t)ph * tot + j] = cod.lp[(size_t)ph * cod.tot + jm] - bg.lp[jm];"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1287,
+            1293
+          ],
+          "snippet": "if (total < 75000) return 2;"
+        }
+      ]
+    },
+    {
+      "id": "scan",
+      "title": "Enumerate and score ORFs",
+      "detail": "ATG/GTG/TTG or edge starts in six frames; ≥90 nt; coding + start scores −6, with edge and length terms.",
+      "methods": [
+        "candidate_generation/orf_enumeration/six_frame_orf_scan",
+        "candidate_generation/sequence_edges/partial_genes_at_sequence_edges",
+        "coding_model/orf_length_statistics/orf_length_distribution"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            225,
+            234
+          ],
+          "snippet": "c.start[C_ATG] = c.start[C_GTG] = c.start[C_TTG] = true;"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            665,
+            670
+          ],
+          "snippet": "scan_strand(c, 0, M, C);"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            455,
+            477
+          ],
+          "snippet": "for (int f = 0; f < 3; f++) {"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            489,
+            499
+          ],
+          "snippet": "if (len < (partial ? P.minlen_edge : P.minlen)) return;"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            527,
+            553
+          ],
+          "snippet": "emit(begin, 3);"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            516,
+            530
+          ],
+          "snippet": "if (j >= 0) cum += Dp[(pos - begin) % 3][j];"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            386,
+            406
+          ],
+          "snippet": "float sc = sm.type_w[type] * (float)P.type_scale;"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            504,
+            504
+          ],
+          "snippet": "if (w <= -g_keep_floor) return;"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            55,
+            63
+          ],
+          "snippet": "int minlen = 90;      "
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1672,
+            1676
+          ],
+          "snippet": "if (P.short_pen < 0) P.short_pen = (!meta && total >= P.rescue_max_len) ? P.short_pen_big : 0;"
+        }
+      ]
+    },
+    {
+      "id": "chain",
+      "title": "Choose gene chains",
+      "detail": "Dynamic programming maximizes total weight; overlaps: same strand ≤60 nt, convergent ≤75, divergent ≤30.",
+      "methods": [
+        "gene_selection/global_optimisation/orf_chain_dynamic_programming"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            613,
+            638
+          ],
+          "snippet": "best[g] = C[g].w + bp[g];"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            652,
+            661
+          ],
+          "snippet": "if (best[g] > bm) { bm = best[g]; gm = g; }"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            67,
+            69
+          ],
+          "snippet": "int ovl_same = 60;    "
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            590,
+            598
+          ],
+          "snippet": "int oo = st == 1 ? P.ovl_conv : P.ovl_div;"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            673,
+            679
+          ],
+          "snippet": "run_dp(Cp, c.L, ch);"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            703,
+            705
+          ],
+          "snippet": "sc = run_dp(C, c.L, ch);"
+        }
+      ]
+    },
+    {
+      "id": "rescue",
+      "title": "Rescue genes in gaps",
+      "detail": "Add 8 to ORFs ≥150 nt with ≤60 nt covered by the first chain; keep positive weights and rerun selection.",
+      "methods": [],
+      "condition": "If pooled input <250 kb",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1670,
+            1676
+          ],
+          "snippet": "if (!meta && P.rescue < 0) P.rescue = total < P.rescue_max_len ? P.rescue_small : 0;"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            83,
+            88
+          ],
+          "snippet": "double rescue_small = 8.0;"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            691,
+            702
+          ],
+          "snippet": "if (covd <= P.rescue_ovl && len >= P.rescue_minlen) y.w += (float)(P.rescue + P.rescue_slope * (len - P.rescue_minlen));"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            699,
+            702
+          ],
+          "snippet": "sc = run_dp(C, c.L, ch);"
+        }
+      ]
+    },
+    {
+      "id": "starts",
+      "title": "Refine starts and refit counts",
+      "detail": "Refine starts within neighbour limits (+1 for 1/4-nt same-strand overlaps); refit coding counts at LLR ≥0.",
+      "methods": [
+        "gene_selection/neighbour_terms/adjacent_gene_spacing_terms",
+        "model_training/self_training_on_input/iterative_reestimation"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            706,
+            706
+          ],
+          "snippet": "if ((P.start_beta != 1.0 || P.ovl14_bonus != 0) && !ch.empty()) {"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            723,
+            771
+          ],
+          "snippet": "for (auto it = lo; it != order.end() && C[*it].strand == cur.strand && C[*it].b == cur.b; ++it) {"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            733,
+            747
+          ],
+          "snippet": "return (o == 1 || o == 4) ? P.ovl14_bonus : 0;"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            77,
+            77
+          ],
+          "snippet": "double ovl14_bonus = 1.0;"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            754,
+            771
+          ],
+          "snippet": "if (ok) { bs = v; best = *it; }"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1273,
+            1283
+          ],
+          "snippet": "for (int it = 0; it < P.iters; it++) {"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            50,
+            51
+          ],
+          "snippet": "double train_min_llr = 0.0;"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            931,
+            941
+          ],
+          "snippet": "if (g.llr < min_llr) continue;"
+        }
+      ]
+    },
+    {
+      "id": "start_signals",
+      "title": "Fit start signals",
+      "detail": "At coding log-likelihood ratio (LLR) ≥10, fit codon, position and spacer-binned 4-mer weights.",
+      "methods": [
+        "translation_initiation/start_codon_model/start_codon_type_weights",
+        "translation_initiation/upstream_motif_models/upstream_region_weight_matrix",
+        "translation_initiation/upstream_motif_models/motif_bins_with_spacer"
+      ],
+      "condition": "If ≥20 starts",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1168,
+            1192
+          ],
+          "snippet": "if (g.llr < 10) continue;"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1192,
+            1192
+          ],
+          "snippet": "if (ntrue < 20) return;"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1193,
+            1208
+          ],
+          "snippet": "M.sm.type_w[t] = (float)log(pt / pa);"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1203,
+            1219
+          ],
+          "snippet": "M.sm.pos_w[k][x] = (float)log(pt / pa);"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1212,
+            1220
+          ],
+          "snippet": "M.sm.rbs_w[b][code] = (float)(v > 0 ? v : 0);"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            389,
+            406
+          ],
+          "snippet": "if (x < 4) ps += sm.pos_w[k][x];"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            342,
+            359
+          ],
+          "snippet": "for (int sp = 3; sp <= 15; sp++) {"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            73,
+            75
+          ],
+          "snippet": "double type_scale = 1.5, pos_scale = 1.0, rbs_scale = 1.0, pwm_scale = 1.0;"
+        }
+      ]
+    },
+    {
+      "id": "motif",
+      "title": "Learn an upstream motif",
+      "detail": "Fit a 6-base motif by 25 EM steps; ≥40 chosen and ≥40 other starts; spacers 3–14 nt; gate ≥2 G, ≥5 A/G.",
+      "methods": [
+        "translation_initiation/upstream_motif_models/learned_motif_matrix_with_spacer"
+      ],
+      "condition": "If ≥40 per set",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1220,
+            1220
+          ],
+          "snippet": "if (P.pwm_scale != 0) train_pwm(M, cs, genes);"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            950,
+            964
+          ],
+          "snippet": "if (tru.size() < 40 || alt.size() < 40) return;"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            313,
+            316
+          ],
+          "snippet": "static const int MW = 6;"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1024,
+            1073
+          ],
+          "snippet": "for (int it = 0; it < 25; it++) {"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1075,
+            1104
+          ],
+          "snippet": "if (kl > best_kl) {"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1110,
+            1119
+          ],
+          "snippet": "bool sd_like = ng >= 2 && npur >= 5;"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            406,
+            406
+          ],
+          "snippet": "if (sm.use_pwm) sc += (float)P.pwm_scale * sm.rb_w[rb_bin(sm, pwm_raw(sm, s, a))];"
+        }
+      ]
+    },
+    {
+      "id": "codes",
+      "title": "Select stop-codon masks",
+      "detail": "Predict again; compare standard, TGA-sense and TAG-sense fits by chain scores and 120-nt continuation.",
+      "methods": [
+        "model_training/model_choice/best_score_selection",
+        "genetic_code_and_errors/translation_table_choice/score_selected_table"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1347,
+            1363
+          ],
+          "snippet": "runs[r].score = predict_all(cs, runs[r].M, runs[r].genes, per);"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1355,
+            1363
+          ],
+          "snippet": "if (runs[m * nv + v].score > runs[m * nv + bv].score) bv = v;"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1305,
+            1326
+          ],
+          "snippet": "for (int i = g.b + 1; i <= g.b + 120; i++) {"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1371,
+            1394
+          ],
+          "snippet": "if (t < 0 || cnt[t] < 8) continue;"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1381,
+            1394
+          ],
+          "snippet": "double need = alts ? 0.35 : 0.6;"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1391,
+            1403
+          ],
+          "snippet": "if (recoded && fits[m].score > fits[0].score) {"
+        }
+      ]
+    },
+    {
+      "id": "assign",
+      "title": "Choose a model per contig",
+      "detail": "Try GC distances ≤nearest +0.0301; take the best chain score, minus 1.5 for a losing window model.",
+      "methods": [
+        "model_training/model_choice/gc_content_selection"
+      ],
+      "condition": "If GC windows qualify",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1451,
+            1456
+          ],
+          "snippet": "if (todo.empty()) {"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1457,
+            1474
+          ],
+          "snippet": "fit_codes(sub, 1, f, &alts);"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1476,
+            1487
+          ],
+          "snippet": "double lim = near[0].first + P.meta_win"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1485,
+            1487
+          ],
+          "snippet": "if (pr.first > lim) break;"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1500,
+            1514
+          ],
+          "snippet": "if (!models[pr.second].winner) sc -= P.demote_margin;"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1510,
+            1510
+          ],
+          "snippet": "if (sc > bs) { bs = sc; genes[i] = g; choice[i] = pr.second; }"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            96,
+            101
+          ],
+          "snippet": "double meta_win = 0.0301, meta_win_noise = 0.0;"
+        }
+      ]
+    },
+    {
+      "id": "output",
+      "title": "Recover empty calls and write",
+      "detail": "If no genes remain, take the longest standard-stop segment; write sorted, 1-based inclusive CDS records.",
+      "methods": [],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1692,
+            1698
+          ],
+          "snippet": "if (n_out == 0) {"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1699,
+            1723
+          ],
+          "snippet": "if (i + 3 - begin > blen) {"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1715,
+            1723
+          ],
+          "snippet": "if (i - begin > blen) {"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1725,
+            1725
+          ],
+          "snippet": "write_gff(argv[2], contigs, out);"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1556,
+            1556
+          ],
+          "snippet": "sort(v.begin(), v.end(), [](const pair<int, const Gene*>& x, const pair<int, const Gene*>& y) { return x.first < y."
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1560,
+            1568
+          ],
+          "snippet": "if (lf < 0 || rf >= c.L || lf > rf || (rf - lf + 1) % 3 != 0) continue;"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1563,
+            1574
+          ],
+          "snippet": "if (cd == C_TAA || cd == C_TAG || cd == C_TGA) continue;"
+        },
+        {
+          "file": "src/genecaller.cpp",
+          "lines": [
+            1570,
+            1574
+          ],
+          "snippet": "c.name.c_str(), lf + 1, rf + 1, g.w, g.strand == 0 ? '+' : '-', id, p5, p3, g.llr, g.ss);"
+        }
+      ]
+    },
+    {
+      "id": "retry",
+      "title": "Retry failed or empty output",
+      "detail": "Retry with pooled standard stops; if still empty or failed, report ≥300-nt ORFs or one trimmed contig.",
+      "methods": [],
+      "condition": "If no usable CDS file",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "run.sh",
+          "lines": [
+            12,
+            19
+          ],
+          "snippet": "\"$BIN\" \"$IN\" \"$OUT\" \"$THREADS\" && has_cds \"$OUT\" && exit 0"
+        },
+        {
+          "file": "run.sh",
+          "lines": [
+            13,
+            19
+          ],
+          "snippet": "\"$BIN\" \"$IN\" \"$OUT\" 1 meta=0 code=7 && has_cds \"$OUT\" && exit 0"
+        },
+        {
+          "file": "run.sh",
+          "lines": [
+            18,
+            19
+          ],
+          "snippet": "python3 \"$HERE/fallback.py\" \"$IN\" \"$OUT\""
+        },
+        {
+          "file": "fallback.py",
+          "lines": [
+            21,
+            33
+          ],
+          "snippet": "if i + 3 - begin >= 300:"
+        },
+        {
+          "file": "fallback.py",
+          "lines": [
+            34,
+            43
+          ],
+          "snippet": "rows.append((name, 1, n - n % 3, \"+\"))"
+        }
+      ]
+    }
+  ],
+  "rows": [
+    [
+      "prepare"
+    ],
+    [
+      "seed"
+    ],
+    [
+      "scan"
+    ],
+    [
+      "chain"
+    ],
+    [
+      "rescue"
+    ],
+    [
+      "starts"
+    ],
+    [
+      "start_signals"
+    ],
+    [
+      "motif"
+    ],
+    [
+      "codes"
+    ],
+    [
+      "assign"
+    ],
+    [
+      "output"
+    ],
+    [
+      "retry"
+    ]
+  ],
+  "loops": [
+    {
+      "first_row": 2,
+      "last_row": 7,
+      "label": "3 prediction and refitting rounds"
+    }
+  ],
+  "bypass": []
+}

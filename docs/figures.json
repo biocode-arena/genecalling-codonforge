@@ -1,0 +1,26 @@
+{
+  "flow_has_accent_key": true,
+  "flow_stage_count": 12,
+  "flow_stage_titles": [
+    "Prepare training sequences",
+    "Seed coding models",
+    "Enumerate and score ORFs",
+    "Choose gene chains",
+    "Rescue genes in gaps",
+    "Refine starts and refit counts",
+    "Fit start signals",
+    "Learn an upstream motif",
+    "Select stop-codon masks",
+    "Choose a model per contig",
+    "Recover empty calls and write",
+    "Retry failed or empty output"
+  ],
+  "tool": "CodonForge",
+  "category": "genecalling",
+  "ontology_task": "genecalling",
+  "feed_date": "2026-11-11",
+  "ontology_row_count": 32,
+  "tool_method_count": 14,
+  "ontology_outside_count": 1,
+  "ontology_alt": "CodonForge ranks 7 of 20 in genecalling (Combined 83.3, SOTA baseline 83.4). It uses 14 ontology methods; 1 is outside the reference library (1 published in field)."
+}
